@@ -1,5 +1,18 @@
 export type ExchangeName = 'OKX' | 'Gate' | 'Binance' | 'HTX';
 export type CurrencyName = 'USDT' | 'PYUSD' | 'USDC';
+export type WithdrawalNetworkId =
+  | 'Solana'
+  | 'XPL Plasma'
+  | 'Aptos'
+  | 'CELO'
+  | 'Polygon'
+  | 'AVAX-C';
+
+export interface WithdrawalNetwork {
+  id: WithdrawalNetworkId;
+  label: string;
+  fee: number;
+}
 
 export interface FeeRule {
   buyMakerFeePct: number;
@@ -11,10 +24,20 @@ export interface FeeRule {
 export const EXCHANGES: ExchangeName[] = ['OKX', 'Gate', 'Binance', 'HTX'];
 export const CURRENCIES: CurrencyName[] = ['USDT', 'PYUSD', 'USDC'];
 
+export const WITHDRAWAL_NETWORKS: WithdrawalNetwork[] = [
+  { id: 'Solana', label: 'Solana', fee: 0.5 },
+  { id: 'XPL Plasma', label: 'XPL Plasma', fee: 0.05 },
+  { id: 'Aptos', label: 'Aptos', fee: 0.05 },
+  { id: 'CELO', label: 'CELO', fee: 0.05 },
+  { id: 'Polygon', label: 'Polygon', fee: 0.05 },
+  { id: 'AVAX-C', label: 'AVAX-C', fee: 0.05 },
+];
+
 export const DEFAULTS = {
   currency: 'USDT' as CurrencyName,
   buyExchange: 'OKX' as ExchangeName,
   sellExchange: 'Binance' as ExchangeName,
+  withdrawalNetwork: 'Solana' as WithdrawalNetworkId,
   investedAmount: '1000.0000',
   buyPrice: '1.0000',
   sellPrice: '1.0025',

@@ -2,7 +2,7 @@
 /**
  * index.php
  * Arbitrage Spread Terminal — Main UI & Backend Configuration Bootstrap
- * Zero-dependency PHP 8.0+ application for standard Apache hosting.
+ * Zero-dependency PHP 8.0+ application for WAMP & standard Apache hosting.
  */
 
 declare(strict_types=1);
@@ -13,18 +13,25 @@ require_once __DIR__ . '/api/fees.php';
 $config = getBaseFeeConfiguration();
 $exchanges = $config['exchanges'];
 $currencies = $config['currencies'];
+$withdrawalNetworks = $config['withdrawal_networks'];
 $defaults = $config['defaults'];
 $feeSchedule = $config['fee_schedule'];
 
 $initialCurrency = $defaults['currency'];
 $initialBuyExchange = $defaults['buy_exchange'];
 $initialSellExchange = $defaults['sell_exchange'];
+$initialWithdrawalNetwork = $defaults['withdrawal_network'] ?? 'Solana';
+
+$networkFeeMap = [];
+foreach ($withdrawalNetworks as $net) {
+    $networkFeeMap[$net['id']] = (float) $net['fee'];
+}
 
 $initialBuyFee = $feeSchedule[$initialBuyExchange][$initialCurrency]['buy_maker_fee_pct'] ?? 0.10;
 $initialSellFee = $feeSchedule[$initialSellExchange][$initialCurrency]['sell_fee_pct'] ?? 0.10;
 $initialWithdrawalFee = ($initialBuyExchange === $initialSellExchange)
     ? 0.0000
-    : ($feeSchedule[$initialBuyExchange][$initialCurrency]['withdrawal_fee'] ?? 1.0000);
+    : ($networkFeeMap[$initialWithdrawalNetwork] ?? 0.5000);
 
 $bootstrapJson = json_encode(
     $config,
@@ -45,10 +52,8 @@ $bootstrapJson = json_encode(
 </head>
 <body>
     <div class="app-shell">
-        <!-- Clean Three-Zone Top Bar -->
         <header class="top-bar">
             <a href="index.php" class="brand-wordmark">Arbitrage Spread Terminal</a>
-
             <nav class="top-nav" aria-label="Primary Navigation">
                 <a href="#trade-setup" class="nav-link">Trade Setup</a>
                 <a href="#execution-sides" class="nav-link">Execution</a>
@@ -57,14 +62,12 @@ $bootstrapJson = json_encode(
                     Fee Schedule
                 </button>
             </nav>
-
             <div class="top-actions">
                 <button type="button" id="reset-all-btn" class="btn-secondary">Reset All</button>
             </div>
         </header>
 
         <main class="main-container">
-            <!-- Global Trade Setup Bar -->
             <section id="trade-setup" class="panel setup-panel" aria-labelledby="setup-heading">
                 <div class="panel-header">
                     <div>
@@ -81,7 +84,6 @@ $bootstrapJson = json_encode(
                 </div>
 
                 <div class="setup-grid">
-                    <!-- Currency Dropdown -->
                     <div class="field-group">
                         <label for="currency" class="field-label">Currency</label>
                         <select id="currency" name="currency" class="field-select">
@@ -93,7 +95,6 @@ $bootstrapJson = json_encode(
                         </select>
                     </div>
 
-                    <!-- Invested Amount -->
                     <div class="field-group">
                         <label for="invested-amount" class="field-label">
                             Invested Amount (<span class="unit-label"><?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?></span>)
@@ -110,18 +111,10 @@ $bootstrapJson = json_encode(
                         >
                     </div>
 
-                    <!-- Buy Price with 0.0001 Micro-Steppers -->
                     <div class="field-group">
                         <label for="buy-price" class="field-label">Buy Price</label>
                         <div class="stepper-control">
-                            <button
-                                type="button"
-                                class="stepper-btn"
-                                data-target="buy-price"
-                                data-delta="-1"
-                                aria-label="Decrease Buy Price by 0.0001"
-                                title="-0.0001"
-                            >−</button>
+                            <button type="button" class="stepper-btn" data-target="buy-price" data-delta="-1" aria-label="Decrease Buy Price by 0.0001" title="-0.0001">−</button>
                             <input
                                 type="number"
                                 id="buy-price"
@@ -132,29 +125,14 @@ $bootstrapJson = json_encode(
                                 step="0.0001"
                                 inputmode="decimal"
                             >
-                            <button
-                                type="button"
-                                class="stepper-btn"
-                                data-target="buy-price"
-                                data-delta="1"
-                                aria-label="Increase Buy Price by 0.0001"
-                                title="+0.0001"
-                            >+</button>
+                            <button type="button" class="stepper-btn" data-target="buy-price" data-delta="1" aria-label="Increase Buy Price by 0.0001" title="+0.0001">+</button>
                         </div>
                     </div>
 
-                    <!-- Sell Price with 0.0001 Micro-Steppers -->
                     <div class="field-group">
                         <label for="sell-price" class="field-label">Sell Price</label>
                         <div class="stepper-control">
-                            <button
-                                type="button"
-                                class="stepper-btn"
-                                data-target="sell-price"
-                                data-delta="-1"
-                                aria-label="Decrease Sell Price by 0.0001"
-                                title="-0.0001"
-                            >−</button>
+                            <button type="button" class="stepper-btn" data-target="sell-price" data-delta="-1" aria-label="Decrease Sell Price by 0.0001" title="-0.0001">−</button>
                             <input
                                 type="number"
                                 id="sell-price"
@@ -165,20 +143,12 @@ $bootstrapJson = json_encode(
                                 step="0.0001"
                                 inputmode="decimal"
                             >
-                            <button
-                                type="button"
-                                class="stepper-btn"
-                                data-target="sell-price"
-                                data-delta="1"
-                                aria-label="Increase Sell Price by 0.0001"
-                                title="+0.0001"
-                            >+</button>
+                            <button type="button" class="stepper-btn" data-target="sell-price" data-delta="1" aria-label="Increase Sell Price by 0.0001" title="+0.0001">+</button>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Prominent Net Profit & ROI Summary Strip -->
             <section id="profit-summary" class="summary-strip" aria-label="Arbitrage Profit Summary">
                 <div class="summary-card summary-primary" id="net-profit-card">
                     <div class="summary-meta">
@@ -216,9 +186,7 @@ $bootstrapJson = json_encode(
                 </div>
             </section>
 
-            <!-- Two-Column Trading Terminal (Buy Side vs. Sell Side) -->
             <section id="execution-sides" class="terminal-columns" aria-label="Buy and Sell Exchange Execution">
-                <!-- Buy Side Column -->
                 <div class="panel side-panel">
                     <div class="side-header">
                         <div>
@@ -260,6 +228,20 @@ $bootstrapJson = json_encode(
                         </div>
 
                         <div class="field-group">
+                            <label for="withdrawal-network" class="field-label">Withdrawal Network</label>
+                            <select id="withdrawal-network" name="withdrawal_network" class="field-select">
+                                <?php foreach ($withdrawalNetworks as $net): ?>
+                                    <option
+                                        value="<?= htmlspecialchars($net['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                        <?= $net['id'] === $initialWithdrawalNetwork ? ' selected' : '' ?>
+                                    >
+                                        <?= htmlspecialchars($net['label'], ENT_QUOTES, 'UTF-8') ?> (<?= number_format((float) $net['fee'], 2) ?> <?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?>)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="field-group">
                             <div class="label-row">
                                 <label for="withdrawal-fee" class="field-label">
                                     Withdrawal Fee (<span class="unit-label"><?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?></span>)
@@ -267,14 +249,7 @@ $bootstrapJson = json_encode(
                                 <button type="button" id="reset-withdrawal-fee" class="reset-inline-btn hidden">Reset to Default</button>
                             </div>
                             <div class="stepper-control">
-                                <button
-                                    type="button"
-                                    class="stepper-btn"
-                                    data-target="withdrawal-fee"
-                                    data-delta="-1"
-                                    aria-label="Decrease Withdrawal Fee by 0.0001"
-                                    title="-0.0001"
-                                >−</button>
+                                <button type="button" class="stepper-btn" data-target="withdrawal-fee" data-delta="-1" aria-label="Decrease Withdrawal Fee by 0.0001" title="-0.0001">−</button>
                                 <input
                                     type="number"
                                     id="withdrawal-fee"
@@ -285,16 +260,9 @@ $bootstrapJson = json_encode(
                                     step="0.0001"
                                     inputmode="decimal"
                                 >
-                                <button
-                                    type="button"
-                                    class="stepper-btn"
-                                    data-target="withdrawal-fee"
-                                    data-delta="1"
-                                    aria-label="Increase Withdrawal Fee by 0.0001"
-                                    title="+0.0001"
-                                >+</button>
+                                <button type="button" class="stepper-btn" data-target="withdrawal-fee" data-delta="1" aria-label="Increase Withdrawal Fee by 0.0001" title="+0.0001">+</button>
                             </div>
-                            <div class="field-hint" id="withdrawal-fee-hint">Standard network transfer</div>
+                            <div class="field-hint" id="withdrawal-fee-hint">Network: <?= htmlspecialchars($initialWithdrawalNetwork, ENT_QUOTES, 'UTF-8') ?> (<?= number_format((float) $initialWithdrawalFee, 4) ?> <?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?>)</div>
                         </div>
                     </div>
 
@@ -321,21 +289,13 @@ $bootstrapJson = json_encode(
                     </div>
                 </div>
 
-                <!-- Center Swap Control -->
                 <div class="swap-column">
-                    <button
-                        type="button"
-                        id="swap-exchanges-btn"
-                        class="swap-btn"
-                        aria-label="Swap Buying and Selling Exchanges"
-                        title="Swap Buying & Selling Exchanges"
-                    >
+                    <button type="button" id="swap-exchanges-btn" class="swap-btn" aria-label="Swap Buying and Selling Exchanges" title="Swap Buying & Selling Exchanges">
                         <span class="swap-icon" aria-hidden="true">⇄</span>
                         <span class="swap-text">Swap</span>
                     </button>
                 </div>
 
-                <!-- Sell Side Column -->
                 <div class="panel side-panel">
                     <div class="side-header">
                         <div>
@@ -411,16 +371,9 @@ $bootstrapJson = json_encode(
                 </div>
             </section>
 
-            <!-- Collapsible Fee Schedule Reference Drawer -->
             <section class="panel drawer-panel" aria-labelledby="drawer-heading">
                 <div class="drawer-header">
-                    <button
-                        type="button"
-                        id="toggle-fee-drawer"
-                        class="drawer-toggle"
-                        aria-expanded="false"
-                        aria-controls="fee-drawer"
-                    >
+                    <button type="button" id="toggle-fee-drawer" class="drawer-toggle" aria-expanded="false" aria-controls="fee-drawer">
                         <span id="drawer-heading" class="drawer-title">Fee Schedule Reference &amp; Live Public Ticker Check</span>
                         <span class="drawer-chevron" id="drawer-chevron" aria-hidden="true">Expand</span>
                     </button>
@@ -484,3 +437,4 @@ $bootstrapJson = json_encode(
     <script src="assets/js/calculator.js" defer></script>
 </body>
 </html>
+```

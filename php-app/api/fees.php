@@ -19,22 +19,25 @@ const CACHE_TTL_SECONDS = 60;
 
 /**
  * Returns the canonical fee schedule matrix for all supported exchanges and currencies.
- *
- * Fee Rules:
- * - OKX: PYUSD & USDC stablecoin pairs default to 0.00% maker/sell fee; USDT defaults to 0.08%.
- * - Binance: USDC stablecoin pair defaults to 0.00% maker/sell fee; USDT & PYUSD default to 0.10%.
- * - Gate & HTX: Standard spot fee defaults to 0.10%.
- * - Withdrawal fees are flat currency units for standard network transfers.
  */
 function getBaseFeeConfiguration(): array
 {
     return [
         'exchanges' => ['OKX', 'Gate', 'Binance', 'HTX'],
         'currencies' => ['USDT', 'PYUSD', 'USDC'],
+        'withdrawal_networks' => [
+            ['id' => 'Solana', 'label' => 'Solana', 'fee' => 0.5000],
+            ['id' => 'XPL Plasma', 'label' => 'XPL Plasma', 'fee' => 0.0500],
+            ['id' => 'Aptos', 'label' => 'Aptos', 'fee' => 0.0500],
+            ['id' => 'CELO', 'label' => 'CELO', 'fee' => 0.0500],
+            ['id' => 'Polygon', 'label' => 'Polygon', 'fee' => 0.0500],
+            ['id' => 'AVAX-C', 'label' => 'AVAX-C', 'fee' => 0.0500],
+        ],
         'defaults' => [
             'currency' => 'USDT',
             'buy_exchange' => 'OKX',
             'sell_exchange' => 'Binance',
+            'withdrawal_network' => 'Solana',
             'invested_amount' => '1000.0000',
             'buy_price' => '1.0000',
             'sell_price' => '1.0025',
@@ -200,25 +203,21 @@ function getCachedLiveTickers(bool $forceRefresh = false): array
         'HTX' => null,
     ];
 
-    // OKX public ticker (USDC-USDT)
     $okx = fetchPublicJson('https://www.okx.com/api/v5/market/ticker?instId=USDC-USDT');
     if (isset($okx['data'][0]['last'])) {
         $tickers['OKX'] = number_format((float) $okx['data'][0]['last'], 4, '.', '');
     }
 
-    // Gate public ticker (USDC_USDT)
     $gate = fetchPublicJson('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=USDC_USDT');
     if (isset($gate[0]['last'])) {
         $tickers['Gate'] = number_format((float) $gate[0]['last'], 4, '.', '');
     }
 
-    // Binance public ticker (USDCUSDT)
     $binance = fetchPublicJson('https://api.binance.com/api/v3/ticker/price?symbol=USDCUSDT');
     if (isset($binance['price'])) {
         $tickers['Binance'] = number_format((float) $binance['price'], 4, '.', '');
     }
 
-    // HTX public ticker (usdcusdt)
     $htx = fetchPublicJson('https://api.huobi.pro/market/detail/merged?symbol=usdcusdt');
     if (isset($htx['tick']['close'])) {
         $tickers['HTX'] = number_format((float) $htx['tick']['close'], 4, '.', '');
@@ -258,6 +257,7 @@ if (!defined('ARB_BOOTSTRAP_ONLY')) {
         'generated_at' => gmdate('c'),
         'exchanges' => $config['exchanges'],
         'currencies' => $config['currencies'],
+        'withdrawal_networks' => $config['withdrawal_networks'],
         'defaults' => $config['defaults'],
         'fee_schedule' => $config['fee_schedule'],
     ];

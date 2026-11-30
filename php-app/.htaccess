@@ -1,20 +1,17 @@
-# Apache Configuration for Arbitrage Spread Terminal
-# Compatible with Apache 2.4+ on standard shared hosting (public_html)
-
-Options -Indexes -MultiViews
-ServerSignature Off
+# WAMP & Apache 2.4+ Compatible .htaccess
+# Safe for both local WAMP servers and shared public_html hosting
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Block direct HTTP access to cache directory and JSON cache files
+    # Block direct HTTP access to cache directory
     RewriteRule ^cache/ - [F,L]
 
     # Clean route: /api/fees -> /api/fees.php
     RewriteRule ^api/fees/?$ api/fees.php [L,QSA]
 </IfModule>
 
-# Protect sensitive files, dotfiles, and cache artifacts
+# Protect dotfiles, cache JSON, and log/backup files
 <FilesMatch "(^\.|fees_cache\.json$|\.(log|bak|sql|ini|md)$)">
     <IfModule mod_authz_core.c>
         Require all denied
@@ -25,22 +22,8 @@ ServerSignature Off
     </IfModule>
 </FilesMatch>
 
-# Security Headers
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
     Header set X-Frame-Options "SAMEORIGIN"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
-    Header set X-XSS-Protection "1; mode=block"
-</IfModule>
-
-# Enable GZIP compression for text assets
-<IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json
-</IfModule>
-
-# Cache static CSS and JS assets
-<IfModule mod_expires.c>
-    ExpiresActive On
-    ExpiresByType text/css "access plus 7 days"
-    ExpiresByType application/javascript "access plus 7 days"
 </IfModule>

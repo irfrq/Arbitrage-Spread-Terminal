@@ -9,10 +9,19 @@
 
     const bootstrap = window.ARBITRAGE_BOOTSTRAP || {};
     const feeSchedule = bootstrap.fee_schedule || {};
+    const withdrawalNetworks = bootstrap.withdrawal_networks || [
+        { id: 'Solana', label: 'Solana', fee: 0.5000 },
+        { id: 'XPL Plasma', label: 'XPL Plasma', fee: 0.0500 },
+        { id: 'Aptos', label: 'Aptos', fee: 0.0500 },
+        { id: 'CELO', label: 'CELO', fee: 0.0500 },
+        { id: 'Polygon', label: 'Polygon', fee: 0.0500 },
+        { id: 'AVAX-C', label: 'AVAX-C', fee: 0.0500 }
+    ];
     const defaults = bootstrap.defaults || {
         currency: 'USDT',
         buy_exchange: 'OKX',
         sell_exchange: 'Binance',
+        withdrawal_network: 'Solana',
         invested_amount: '1000.0000',
         buy_price: '1.0000',
         sell_price: '1.0025'
@@ -20,7 +29,6 @@
 
     const PRECISION_FACTOR = 10000;
 
-    // Precision helpers to eliminate IEEE-754 floating-point drift
     function round4(value) {
         if (!Number.isFinite(value)) return 0;
         return Math.round((value + Number.EPSILON) * PRECISION_FACTOR) / PRECISION_FACTOR;
@@ -43,14 +51,12 @@
         return Number.isFinite(num) ? num : fallback;
     }
 
-    // Track manual override flags so auto-fees update cleanly unless overridden
     const overrides = {
         buyFee: false,
         withdrawalFee: false,
         sellFee: false
     };
 
-    // DOM Elements
     const el = {
         currency: document.getElementById('currency'),
         investedAmount: document.getElementById('invested-amount'),
@@ -58,6 +64,7 @@
         sellPrice: document.getElementById('sell-price'),
         buyExchange: document.getElementById('buy-exchange'),
         sellExchange: document.getElementById('sell-exchange'),
+        withdrawalNetwork: document.getElementById('withdrawal-network'),
         buyFee: document.getElementById('buy-fee'),
         withdrawalFee: document.getElementById('withdrawal-fee'),
         sellFee: document.getElementById('sell-fee'),
@@ -121,6 +128,27 @@
         });
     }
 
+    function getSelectedNetwork() {
+        const netId = el.withdrawalNetwork ? el.withdrawalNetwork.value : 'Solana';
+        return (
+            withdrawalNetworks.find((item) => item.id === netId) || {
+                id: 'Solana',
+                label: 'Solana',
+                fee: 0.5000
+            }
+        );
+    }
+
+    function updateNetworkOptionLabels(currency) {
+        if (!el.withdrawalNetwork) return;
+        Array.from(el.withdrawalNetwork.options).forEach((option) => {
+            const net = withdrawalNetworks.find((item) => item.id === option.value);
+            if (net) {
+                option.textContent = `${net.label} (${Number(net.fee).toFixed(2)} ${currency})`;
+            }
+        });
+    }
+
     function applyAutoFees() {
         const currency = el.currency.value;
         const buyEx = el.buyExchange.value;
@@ -129,20 +157,18 @@
 
         const buyEntry = getScheduleEntry(buyEx, currency);
         const sellEntry = getScheduleEntry(sellEx, currency);
+        const selectedNet = getSelectedNetwork();
 
         const defaultBuyFee = Number(buyEntry.buy_maker_fee_pct || 0);
         const defaultSellFee = Number(sellEntry.sell_fee_pct || 0);
-        const defaultWithdrawalFee = isSameExchange ? 0 : Number(buyEntry.withdrawal_fee || 0);
+        const defaultWithdrawalFee = isSameExchange ? 0 : Number(selectedNet.fee || 0);
 
-        // Buying Maker Fee
         if (!overrides.buyFee) {
             el.buyFee.value = format4(defaultBuyFee);
             el.buyFee.classList.remove('is-overridden');
             el.resetBuyFee.classList.add('hidden');
             el.buyFeeHint.classList.remove('is-overridden');
-            el.buyFeeHint.textContent = defaultBuyFee === 0
-                ? `Auto schedule: 0.0000% (${buyEntry.note})`
-                : `Auto schedule: ${format4(defaultBuyFee)}% (${buyEntry.note})`;
+            el.buyFeeHint.textContent = `Auto schedule: ${format4(defaultBuyFee)}% (${buyEntry.note})`;
         } else {
             el.buyFee.classList.add('is-overridden');
             el.resetBuyFee.classList.remove('hidden');
@@ -150,7 +176,6 @@
             el.buyFeeHint.textContent = `Manual override (default: ${format4(defaultBuyFee)}%)`;
         }
 
-        // Withdrawal Fee
         if (!overrides.withdrawalFee) {
             el.withdrawalFee.value = format4(defaultWithdrawalFee);
             el.withdrawalFee.classList.remove('is-overridden');
@@ -162,7 +187,7 @@
                 el.withdrawalFeeHint.textContent = 'Internal / Same Exchange (0 Fee)';
             } else {
                 el.withdrawalFeeHint.classList.remove('is-same-exchange');
-                el.withdrawalFeeHint.textContent = `Network transfer default: ${format4(defaultWithdrawalFee)} ${currency}`;
+                el.withdrawalFeeHint.textContent = `Network: ${selectedNet.label} (${format4(defaultWithdrawalFee)} ${currency})`;
             }
         } else {
             el.withdrawalFee.classList.add('is-overridden');
@@ -171,18 +196,15 @@
             el.withdrawalFeeHint.classList.add('is-overridden');
             el.withdrawalFeeHint.textContent = isSameExchange
                 ? 'Manual override (Same Exchange default: 0.0000)'
-                : `Manual override (default: ${format4(defaultWithdrawalFee)} ${currency})`;
+                : `Manual override (${selectedNet.label} default: ${format4(defaultWithdrawalFee)} ${currency})`;
         }
 
-        // Selling Fee
         if (!overrides.sellFee) {
             el.sellFee.value = format4(defaultSellFee);
             el.sellFee.classList.remove('is-overridden');
             el.resetSellFee.classList.add('hidden');
             el.sellFeeHint.classList.remove('is-overridden');
-            el.sellFeeHint.textContent = defaultSellFee === 0
-                ? `Auto schedule: 0.0000% (${sellEntry.note})`
-                : `Auto schedule: ${format4(defaultSellFee)}% (${sellEntry.note})`;
+            el.sellFeeHint.textContent = `Auto schedule: ${format4(defaultSellFee)}% (${sellEntry.note})`;
         } else {
             el.sellFee.classList.add('is-overridden');
             el.resetSellFee.classList.remove('hidden');
@@ -190,7 +212,6 @@
             el.sellFeeHint.textContent = `Manual override (default: ${format4(defaultSellFee)}%)`;
         }
 
-        // Route summary
         el.routePairLabel.textContent = `${buyEx} → ${sellEx}`;
         if (isSameExchange) {
             el.routeTypeLabel.textContent = 'Internal / Same Exchange (0 Fee)';
@@ -212,7 +233,6 @@
         const withdrawalFee = Math.max(0, parseNum(el.withdrawalFee.value, 0));
         const sellFeePct = Math.max(0, parseNum(el.sellFee.value, 0));
 
-        // 1. Buying Expense Breakdown
         const grossUnits = buyPrice > 0 ? invested / buyPrice : 0;
         const buyFeeCurrency = invested * (buyFeePct / 100);
         const totalBuyingExpense = invested + buyFeeCurrency;
@@ -220,13 +240,11 @@
             ? (invested / buyPrice) * (1 - buyFeePct / 100) - withdrawalFee
             : 0;
 
-        // 2. Selling Amount Breakdown
         const effectiveUnitsForSale = Math.max(0, netUnits);
         const grossSellingValue = effectiveUnitsForSale * sellPrice;
         const sellFeeCurrency = grossSellingValue * (sellFeePct / 100);
         const netSellingAmount = grossSellingValue - sellFeeCurrency;
 
-        // 3. Net Profit, ROI & Break-Even Sell Price
         const netProfit = netSellingAmount - invested;
         const netRoiPct = invested > 0 ? (netProfit / invested) * 100 : 0;
 
@@ -239,19 +257,16 @@
         const priceSpread = sellPrice - buyPrice;
         const spreadBps = buyPrice > 0 ? (priceSpread / buyPrice) * 10000 : 0;
 
-        // Render Buying Breakdown
         el.outGrossUnits.textContent = `${format4(grossUnits)} ${currency}`;
         el.outBuyFeeCurrency.textContent = `${format4(buyFeeCurrency)} ${currency}`;
         el.outTotalBuyExpense.textContent = `${format4(totalBuyingExpense)} ${currency}`;
         el.outNetUnits.textContent = `${format4(netUnits)} ${currency}`;
 
-        // Render Selling Breakdown
         el.outSoldUnits.textContent = `${format4(effectiveUnitsForSale)} ${currency}`;
         el.outGrossSellValue.textContent = `${format4(grossSellingValue)} ${currency}`;
         el.outSellFeeCurrency.textContent = `${format4(sellFeeCurrency)} ${currency}`;
         el.outNetSellAmount.textContent = `${format4(netSellingAmount)} ${currency}`;
 
-        // Render Profit Summary
         const roundedProfit = round4(netProfit);
         el.outNetProfit.textContent = `${formatSigned4(netProfit)} ${currency}`;
         el.outNetRoi.textContent = `${formatSigned4(netRoiPct)}%`;
@@ -284,7 +299,6 @@
         const minAttr = inputEl.getAttribute('min');
         const minVal = minAttr !== null ? parseNum(minAttr, 0) : 0;
 
-        // Integer micro-unit arithmetic prevents 1.0001000000000002 drift
         const currentMicro = Math.round((current + Number.EPSILON) * PRECISION_FACTOR);
         const minMicro = Math.round((minVal + Number.EPSILON) * PRECISION_FACTOR);
         const nextMicro = Math.max(minMicro, currentMicro + deltaUnits);
@@ -341,9 +355,9 @@
         }
     }
 
-    // Event Bindings
     el.currency.addEventListener('change', () => {
         updateUnitLabels(el.currency.value);
+        updateNetworkOptionLabels(el.currency.value);
         applyAutoFees();
         calculate();
     });
@@ -357,6 +371,14 @@
         applyAutoFees();
         calculate();
     });
+
+    if (el.withdrawalNetwork) {
+        el.withdrawalNetwork.addEventListener('change', () => {
+            overrides.withdrawalFee = false;
+            applyAutoFees();
+            calculate();
+        });
+    }
 
     [el.investedAmount, el.buyPrice, el.sellPrice].forEach((input) => {
         input.addEventListener('input', calculate);
@@ -387,7 +409,6 @@
     });
     el.sellFee.addEventListener('blur', () => formatInputOnBlur(el.sellFee, 0));
 
-    // Reset to Default inline buttons
     el.resetBuyFee.addEventListener('click', () => {
         overrides.buyFee = false;
         applyAutoFees();
@@ -406,7 +427,6 @@
         calculate();
     });
 
-    // Precision 0.0001 Steppers
     document.querySelectorAll('.stepper-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
             const targetId = btn.getAttribute('data-target');
@@ -418,7 +438,6 @@
         });
     });
 
-    // Capital Presets
     document.querySelectorAll('.preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
             const amount = btn.getAttribute('data-amount') || '1000.0000';
@@ -427,7 +446,6 @@
         });
     });
 
-    // Swap Exchanges
     el.swapBtn.addEventListener('click', () => {
         const prevBuy = el.buyExchange.value;
         el.buyExchange.value = el.sellExchange.value;
@@ -436,7 +454,6 @@
         calculate();
     });
 
-    // Reset All
     el.resetAllBtn.addEventListener('click', () => {
         overrides.buyFee = false;
         overrides.withdrawalFee = false;
@@ -448,13 +465,16 @@
         el.sellPrice.value = defaults.sell_price;
         el.buyExchange.value = defaults.buy_exchange;
         el.sellExchange.value = defaults.sell_exchange;
+        if (el.withdrawalNetwork) {
+            el.withdrawalNetwork.value = defaults.withdrawal_network || 'Solana';
+        }
 
         updateUnitLabels(el.currency.value);
+        updateNetworkOptionLabels(el.currency.value);
         applyAutoFees();
         calculate();
     });
 
-    // Fee Drawer Toggle
     el.toggleDrawerBtn.addEventListener('click', () => {
         const isCurrentlyOpen = el.toggleDrawerBtn.getAttribute('aria-expanded') === 'true';
         setDrawerOpen(!isCurrentlyOpen);
@@ -470,8 +490,8 @@
 
     el.fetchLiveBtn.addEventListener('click', fetchLiveTickers);
 
-    // Initialize terminal on boot
     updateUnitLabels(el.currency.value);
+    updateNetworkOptionLabels(el.currency.value);
     applyAutoFees();
     calculate();
 })();

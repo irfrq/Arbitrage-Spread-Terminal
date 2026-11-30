@@ -7,6 +7,8 @@ import {
   EXCHANGES,
   ExchangeName,
   FEE_SCHEDULE,
+  WITHDRAWAL_NETWORKS,
+  WithdrawalNetworkId,
   format4,
   formatSigned4,
   parseNum,
@@ -20,13 +22,13 @@ import styleCssRaw from '../php-app/assets/css/style.css?raw';
 import calculatorJsRaw from '../php-app/assets/js/calculator.js?raw';
 import htaccessRaw from '../php-app/.htaccess?raw';
 
-interface PhpSourceFile {
+interface SourceFile {
   path: string;
   label: string;
   content: string;
 }
 
-const PHP_FILES: PhpSourceFile[] = [
+const DEPLOY_FILES: SourceFile[] = [
   { path: 'index.php', label: 'index.php', content: indexPhpRaw },
   { path: 'api/fees.php', label: 'api/fees.php', content: apiFeesPhpRaw },
   { path: 'assets/css/style.css', label: 'assets/css/style.css', content: styleCssRaw },
@@ -42,22 +44,27 @@ export default function App() {
 
   const [buyExchange, setBuyExchange] = useState<ExchangeName>(DEFAULTS.buyExchange);
   const [sellExchange, setSellExchange] = useState<ExchangeName>(DEFAULTS.sellExchange);
+  const [withdrawalNetwork, setWithdrawalNetwork] = useState<WithdrawalNetworkId>(
+    DEFAULTS.withdrawalNetwork
+  );
 
   const [buyFeeOverride, setBuyFeeOverride] = useState<string | null>(null);
   const [withdrawalFeeOverride, setWithdrawalFeeOverride] = useState<string | null>(null);
   const [sellFeeOverride, setSellFeeOverride] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [phpModalOpen, setPhpModalOpen] = useState<boolean>(false);
-  const [activePhpFile, setActivePhpFile] = useState<string>('index.php');
+  const [sourceModalOpen, setSourceModalOpen] = useState<boolean>(false);
+  const [activeSourceFile, setActiveSourceFile] = useState<string>('index.php');
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
 
   const isSameExchange = buyExchange === sellExchange;
   const buySchedule = FEE_SCHEDULE[buyExchange][currency];
   const sellSchedule = FEE_SCHEDULE[sellExchange][currency];
+  const selectedNetwork =
+    WITHDRAWAL_NETWORKS.find((n) => n.id === withdrawalNetwork) ?? WITHDRAWAL_NETWORKS[0];
 
   const defaultBuyFee = buySchedule.buyMakerFeePct;
-  const defaultWithdrawalFee = isSameExchange ? 0 : buySchedule.withdrawalFee;
+  const defaultWithdrawalFee = isSameExchange ? 0 : selectedNetwork.fee;
   const defaultSellFee = sellSchedule.sellFeePct;
 
   const buyFeeInput = buyFeeOverride !== null ? buyFeeOverride : format4(defaultBuyFee);
@@ -125,12 +132,13 @@ export default function App() {
     setSellPrice(DEFAULTS.sellPrice);
     setBuyExchange(DEFAULTS.buyExchange);
     setSellExchange(DEFAULTS.sellExchange);
+    setWithdrawalNetwork(DEFAULTS.withdrawalNetwork);
     setBuyFeeOverride(null);
     setWithdrawalFeeOverride(null);
     setSellFeeOverride(null);
   }
 
-  async function handleCopyFile(file: PhpSourceFile) {
+  async function handleCopyFile(file: SourceFile) {
     try {
       await navigator.clipboard.writeText(file.content);
       setCopiedPath(file.path);
@@ -140,7 +148,7 @@ export default function App() {
     }
   }
 
-  const activeFileObj = PHP_FILES.find((f) => f.path === activePhpFile) ?? PHP_FILES[0];
+  const activeFileObj = DEPLOY_FILES.find((f) => f.path === activeSourceFile) ?? DEPLOY_FILES[0];
 
   const profitTone =
     metrics.roundedProfit > 0
@@ -194,7 +202,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setPhpModalOpen(true)}
+            onClick={() => setSourceModalOpen(true)}
             className="hover:text-slate-100 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Apache PHP Files
@@ -485,6 +493,28 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Withdrawal Network */}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="withdrawal-network" className="text-[13px] font-semibold text-slate-400">
+                  Withdrawal Network
+                </label>
+                <select
+                  id="withdrawal-network"
+                  value={withdrawalNetwork}
+                  onChange={(e) => {
+                    setWithdrawalNetwork(e.target.value as WithdrawalNetworkId);
+                    setWithdrawalFeeOverride(null);
+                  }}
+                  className="h-11 px-3.5 bg-[#0d1526] text-slate-100 border border-slate-400/25 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {WITHDRAWAL_NETWORKS.map((net) => (
+                    <option key={net.id} value={net.id}>
+                      {net.label} ({net.fee.toFixed(2)} {currency})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Withdrawal Fee (Flat Units) */}
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -552,10 +582,10 @@ export default function App() {
                   {withdrawalFeeOverride !== null
                     ? isSameExchange
                       ? 'Manual override (Same Exchange default: 0.0000)'
-                      : `Manual override (default: ${format4(defaultWithdrawalFee)} ${currency})`
+                      : `Manual override (${selectedNetwork.label} default: ${format4(defaultWithdrawalFee)} ${currency})`
                     : isSameExchange
                     ? 'Internal / Same Exchange (0 Fee)'
-                    : `Network transfer default: ${format4(defaultWithdrawalFee)} ${currency}`}
+                    : `Network: ${selectedNetwork.label} (${format4(defaultWithdrawalFee)} ${currency})`}
                 </div>
               </div>
             </div>
@@ -767,7 +797,7 @@ export default function App() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setPhpModalOpen(true)}
+                  onClick={() => setSourceModalOpen(true)}
                   className="px-3.5 py-1.5 text-xs font-semibold text-slate-100 bg-[#162032] border border-slate-400/25 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   Inspect Apache PHP Source
@@ -843,27 +873,27 @@ export default function App() {
         </section>
       </main>
 
-      {/* Apache PHP Source Viewer Modal */}
-      {phpModalOpen && (
+      {/* Static Hosting Source Viewer Modal */}
+      {sourceModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="php-modal-title"
+          aria-labelledby="source-modal-title"
         >
           <div className="w-full max-w-4xl max-h-[88vh] bg-[#111827] border border-slate-400/25 rounded-xl flex flex-col overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-400/15 flex items-center justify-between gap-4">
               <div>
-                <h2 id="php-modal-title" className="text-base font-bold text-slate-100">
-                  Apache public_html PHP Source Bundle
+                <h2 id="source-modal-title" className="text-base font-bold text-slate-100">
+                  Apache &amp; WAMP PHP Source Bundle
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Zero-dependency PHP 8.0+ files ready for direct upload to Apache hosting.
+                  Zero-dependency PHP 8.0+ files ready for WAMP localhost and Apache public_html hosting.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setPhpModalOpen(false)}
+                onClick={() => setSourceModalOpen(false)}
                 className="px-3 py-1.5 text-xs font-semibold text-slate-200 bg-[#162032] border border-slate-400/25 rounded-lg hover:bg-slate-800 cursor-pointer"
               >
                 Close
@@ -872,13 +902,13 @@ export default function App() {
 
             <div className="px-5 py-2.5 bg-[#0d1526] border-b border-slate-400/15 flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-1.5 flex-wrap">
-                {PHP_FILES.map((f) => (
+                {DEPLOY_FILES.map((f) => (
                   <button
                     key={f.path}
                     type="button"
-                    onClick={() => setActivePhpFile(f.path)}
+                    onClick={() => setActiveSourceFile(f.path)}
                     className={`px-3 py-1.5 text-xs font-mono rounded-md transition-colors cursor-pointer ${
-                      activePhpFile === f.path
+                      activeSourceFile === f.path
                         ? 'bg-blue-600 text-white font-semibold'
                         : 'text-slate-300 hover:bg-slate-800'
                     }`}
