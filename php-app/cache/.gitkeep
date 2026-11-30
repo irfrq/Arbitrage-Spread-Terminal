@@ -1,0 +1,2 @@
+# Keeps the cache directory tracked for deployment.
+# Ensure Apache/PHP has write permission (0755 or 0775) on cache/ so fees_cache.json can be written.

@@ -1,0 +1,6 @@
+{
+  "name": "Arbitrage Spread Terminal",
+  "description": "Zero-dependency PHP & JavaScript cross-exchange spot arbitrage calculator with 4-decimal precision, automatic fee schedules, and break-even analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

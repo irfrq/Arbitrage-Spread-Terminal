@@ -1,0 +1,46 @@
+# Apache Configuration for Arbitrage Spread Terminal
+# Compatible with Apache 2.4+ on standard shared hosting (public_html)
+
+Options -Indexes -MultiViews
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct HTTP access to cache directory and JSON cache files
+    RewriteRule ^cache/ - [F,L]
+
+    # Clean route: /api/fees -> /api/fees.php
+    RewriteRule ^api/fees/?$ api/fees.php [L,QSA]
+</IfModule>
+
+# Protect sensitive files, dotfiles, and cache artifacts
+<FilesMatch "(^\.|fees_cache\.json$|\.(log|bak|sql|ini|md)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Security Headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# Enable GZIP compression for text assets
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json
+</IfModule>
+
+# Cache static CSS and JS assets
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
+</IfModule>
