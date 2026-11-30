@@ -421,8 +421,8 @@ export default function App() {
             <div className="flex flex-col gap-4">
               <div className="flex items-start justify-between gap-4 pb-3.5 border-b border-slate-400/15">
                 <div>
-                  <h2 className="text-[17px] font-bold text-slate-100">Buy Side</h2>
-                  <p className="text-[13px] text-slate-400 mt-0.5">
+                  <h2 className="text-[17px] leading-[1.4] font-bold text-slate-100">Buy Side</h2>
+                  <p className="text-[13px] leading-[1.4] text-slate-400 mt-0.5">
                     Entry leg, maker fee, and network withdrawal
                   </p>
                 </div>
@@ -430,8 +430,11 @@ export default function App() {
               </div>
 
               {/* Buying Exchange */}
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="buy-exchange" className="text-[13px] font-semibold text-slate-400">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <label
+                  htmlFor="buy-exchange"
+                  className="text-[13px] leading-5 min-h-[20px] flex items-center font-semibold text-slate-400"
+                >
                   Buying Exchange
                 </label>
                 <select
@@ -449,16 +452,16 @@ export default function App() {
               </div>
 
               {/* Buying Maker Fee (%) */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="buy-fee" className="text-[13px] font-semibold text-slate-400">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-h-[20px]">
+                  <label htmlFor="buy-fee" className="text-[13px] leading-5 font-semibold text-slate-400">
                     Buying Maker Fee (%)
                   </label>
                   {buyFeeOverride !== null && (
                     <button
                       type="button"
                       onClick={() => setBuyFeeOverride(null)}
-                      className="text-xs font-semibold text-blue-400 hover:underline cursor-pointer"
+                      className="text-xs leading-5 font-semibold text-blue-400 hover:underline cursor-pointer whitespace-nowrap"
                     >
                       Reset to Default
                     </button>
@@ -483,7 +486,7 @@ export default function App() {
                   }`}
                 />
                 <div
-                  className={`text-xs min-h-[18px] ${
+                  className={`text-xs leading-[18px] min-h-[18px] truncate ${
                     buyFeeOverride !== null ? 'text-amber-400' : 'text-slate-500'
                   }`}
                 >
@@ -493,128 +496,142 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Withdrawal Network */}
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="withdrawal-network" className="text-[13px] font-semibold text-slate-400">
-                  Withdrawal Network
-                </label>
-                <select
-                  id="withdrawal-network"
-                  value={withdrawalNetwork}
-                  onChange={(e) => {
-                    setWithdrawalNetwork(e.target.value as WithdrawalNetworkId);
-                    setWithdrawalFeeOverride(null);
-                  }}
-                  className="h-11 px-3.5 bg-[#0d1526] text-slate-100 border border-slate-400/25 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {WITHDRAWAL_NETWORKS.map((net) => (
-                    <option key={net.id} value={net.id}>
-                      {net.label} ({net.fee.toFixed(2)} {currency})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Withdrawal Network + Withdrawal Fee (Aligned Dual Row) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-h-[20px]">
+                    <label
+                      htmlFor="withdrawal-network"
+                      className="text-[13px] leading-5 font-semibold text-slate-400"
+                    >
+                      Withdrawal Network
+                    </label>
+                  </div>
+                  <select
+                    id="withdrawal-network"
+                    value={withdrawalNetwork}
+                    onChange={(e) => {
+                      setWithdrawalNetwork(e.target.value as WithdrawalNetworkId);
+                      setWithdrawalFeeOverride(null);
+                    }}
+                    className="h-11 px-2.5 bg-[#0d1526] text-slate-100 border border-slate-400/25 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {WITHDRAWAL_NETWORKS.map((net) => (
+                      <option key={net.id} value={net.id}>
+                        {net.label} ({net.fee.toFixed(2)} {currency})
+                      </option>
+                    ))}
+                  </select>
+                  <div className="text-xs leading-[18px] min-h-[18px] text-slate-500 truncate">
+                    Chain for cross-exchange leg
+                  </div>
+                </div>
 
-              {/* Withdrawal Fee (Flat Units) */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="withdrawal-fee" className="text-[13px] font-semibold text-slate-400">
-                    Withdrawal Fee ({currency})
-                  </label>
-                  {withdrawalFeeOverride !== null && (
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-h-[20px]">
+                    <label
+                      htmlFor="withdrawal-fee"
+                      className="text-[13px] leading-5 font-semibold text-slate-400 truncate"
+                    >
+                      Withdrawal Fee ({currency})
+                    </label>
+                    {withdrawalFeeOverride !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setWithdrawalFeeOverride(null)}
+                        className="text-xs leading-5 font-semibold text-blue-400 hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        Reset to Default
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-stretch">
                     <button
                       type="button"
-                      onClick={() => setWithdrawalFeeOverride(null)}
-                      className="text-xs font-semibold text-blue-400 hover:underline cursor-pointer"
+                      onClick={() => setWithdrawalFeeOverride(step0001(withdrawalFeeInput, -1, 0))}
+                      aria-label="Decrease Withdrawal Fee by 0.0001"
+                      title="-0.0001"
+                      className="w-9 h-11 shrink-0 flex items-center justify-center bg-[#162032] text-slate-100 border border-slate-400/25 rounded-l-lg font-mono text-base font-semibold hover:bg-slate-800 hover:border-blue-500 active:bg-blue-600 transition-colors cursor-pointer"
                     >
-                      Reset to Default
+                      −
                     </button>
-                  )}
-                </div>
-                <div className="flex items-stretch">
-                  <button
-                    type="button"
-                    onClick={() => setWithdrawalFeeOverride(step0001(withdrawalFeeInput, -1, 0))}
-                    aria-label="Decrease Withdrawal Fee by 0.0001"
-                    title="-0.0001"
-                    className="w-11 h-11 shrink-0 flex items-center justify-center bg-[#162032] text-slate-100 border border-slate-400/25 rounded-l-lg font-mono text-base font-semibold hover:bg-slate-800 hover:border-blue-500 active:bg-blue-600 transition-colors cursor-pointer"
-                  >
-                    −
-                  </button>
-                  <input
-                    id="withdrawal-fee"
-                    type="number"
-                    min="0"
-                    step="0.0001"
-                    inputMode="decimal"
-                    value={withdrawalFeeInput}
-                    onChange={(e) => setWithdrawalFeeOverride(e.target.value)}
-                    onBlur={() => {
-                      if (withdrawalFeeOverride !== null) {
-                        setWithdrawalFeeOverride(
-                          format4(Math.max(0, parseNum(withdrawalFeeOverride, 0)))
-                        );
-                      }
-                    }}
-                    className={`no-spin w-full min-w-0 h-11 px-2 text-center bg-[#0d1526] text-slate-100 border-y text-sm font-mono tabular-nums font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                      withdrawalFeeOverride !== null ? 'border-amber-500/60' : 'border-slate-400/25'
+                    <input
+                      id="withdrawal-fee"
+                      type="number"
+                      min="0"
+                      step="0.0001"
+                      inputMode="decimal"
+                      value={withdrawalFeeInput}
+                      onChange={(e) => setWithdrawalFeeOverride(e.target.value)}
+                      onBlur={() => {
+                        if (withdrawalFeeOverride !== null) {
+                          setWithdrawalFeeOverride(
+                            format4(Math.max(0, parseNum(withdrawalFeeOverride, 0)))
+                          );
+                        }
+                      }}
+                      className={`no-spin w-full min-w-0 h-11 px-1.5 text-center bg-[#0d1526] text-slate-100 border-y text-sm font-mono tabular-nums font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                        withdrawalFeeOverride !== null ? 'border-amber-500/60' : 'border-slate-400/25'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setWithdrawalFeeOverride(step0001(withdrawalFeeInput, 1, 0))}
+                      aria-label="Increase Withdrawal Fee by 0.0001"
+                      title="+0.0001"
+                      className="w-9 h-11 shrink-0 flex items-center justify-center bg-[#162032] text-slate-100 border border-slate-400/25 rounded-r-lg font-mono text-base font-semibold hover:bg-slate-800 hover:border-blue-500 active:bg-blue-600 transition-colors cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div
+                    className={`text-xs leading-[18px] min-h-[18px] truncate ${
+                      withdrawalFeeOverride !== null
+                        ? 'text-amber-400'
+                        : isSameExchange
+                        ? 'text-emerald-400 font-medium'
+                        : 'text-slate-500'
                     }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setWithdrawalFeeOverride(step0001(withdrawalFeeInput, 1, 0))}
-                    aria-label="Increase Withdrawal Fee by 0.0001"
-                    title="+0.0001"
-                    className="w-11 h-11 shrink-0 flex items-center justify-center bg-[#162032] text-slate-100 border border-slate-400/25 rounded-r-lg font-mono text-base font-semibold hover:bg-slate-800 hover:border-blue-500 active:bg-blue-600 transition-colors cursor-pointer"
                   >
-                    +
-                  </button>
-                </div>
-                <div
-                  className={`text-xs min-h-[18px] ${
-                    withdrawalFeeOverride !== null
-                      ? 'text-amber-400'
+                    {withdrawalFeeOverride !== null
+                      ? isSameExchange
+                        ? 'Manual override (Same Exchange: 0.0000)'
+                        : `Manual override (${selectedNetwork.label}: ${format4(defaultWithdrawalFee)} ${currency})`
                       : isSameExchange
-                      ? 'text-emerald-400 font-medium'
-                      : 'text-slate-500'
-                  }`}
-                >
-                  {withdrawalFeeOverride !== null
-                    ? isSameExchange
-                      ? 'Manual override (Same Exchange default: 0.0000)'
-                      : `Manual override (${selectedNetwork.label} default: ${format4(defaultWithdrawalFee)} ${currency})`
-                    : isSameExchange
-                    ? 'Internal / Same Exchange (0 Fee)'
-                    : `Network: ${selectedNetwork.label} (${format4(defaultWithdrawalFee)} ${currency})`}
+                      ? 'Internal / Same Exchange (0 Fee)'
+                      : `Network: ${selectedNetwork.label} (${format4(defaultWithdrawalFee)} ${currency})`}
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Buying Expense Breakdown */}
             <div className="pt-4 border-t border-slate-400/15">
-              <h3 className="text-[13px] font-bold text-slate-400 mb-3">Buying Expense Breakdown</h3>
-              <dl className="flex flex-col gap-2 text-sm">
+              <h3 className="text-[13px] leading-[1.4] font-bold text-slate-400 mb-3">
+                Buying Expense Breakdown
+              </h3>
+              <dl className="flex flex-col gap-2 text-sm leading-[1.4]">
                 <div className="flex items-center justify-between gap-4 py-1">
                   <dt className="text-slate-400">Gross Units Bought</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-100">
+                  <dd className="font-mono tabular-nums font-semibold text-slate-100 whitespace-nowrap">
                     {format4(metrics.grossUnits)} {currency}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-1">
                   <dt className="text-slate-400">Buying Fee ({currency})</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-100">
+                  <dd className="font-mono tabular-nums font-semibold text-slate-100 whitespace-nowrap">
                     {format4(metrics.buyFeeCurrency)} {currency}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-1">
                   <dt className="text-slate-400">Total Buying Expense</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-100">
+                  <dd className="font-mono tabular-nums font-semibold text-slate-100 whitespace-nowrap">
                     {format4(metrics.totalBuyingExpense)} {currency}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 pt-2.5 mt-1 border-t border-dashed border-slate-400/25">
                   <dt className="text-slate-100 font-semibold">Effective Net Units Received</dt>
-                  <dd className="font-mono tabular-nums font-bold text-slate-100">
+                  <dd className="font-mono tabular-nums font-bold text-slate-100 whitespace-nowrap">
                     {format4(metrics.netUnits)} {currency}
                   </dd>
                 </div>
@@ -641,8 +658,8 @@ export default function App() {
             <div className="flex flex-col gap-4">
               <div className="flex items-start justify-between gap-4 pb-3.5 border-b border-slate-400/15">
                 <div>
-                  <h2 className="text-[17px] font-bold text-slate-100">Sell Side</h2>
-                  <p className="text-[13px] text-slate-400 mt-0.5">
+                  <h2 className="text-[17px] leading-[1.4] font-bold text-slate-100">Sell Side</h2>
+                  <p className="text-[13px] leading-[1.4] text-slate-400 mt-0.5">
                     Exit leg, selling fee, and net settlement
                   </p>
                 </div>
@@ -650,8 +667,11 @@ export default function App() {
               </div>
 
               {/* Selling Exchange */}
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="sell-exchange" className="text-[13px] font-semibold text-slate-400">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <label
+                  htmlFor="sell-exchange"
+                  className="text-[13px] leading-5 min-h-[20px] flex items-center font-semibold text-slate-400"
+                >
                   Selling Exchange
                 </label>
                 <select
@@ -669,16 +689,16 @@ export default function App() {
               </div>
 
               {/* Selling Fee (%) */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="sell-fee" className="text-[13px] font-semibold text-slate-400">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-h-[20px]">
+                  <label htmlFor="sell-fee" className="text-[13px] leading-5 font-semibold text-slate-400">
                     Selling Fee (%)
                   </label>
                   {sellFeeOverride !== null && (
                     <button
                       type="button"
                       onClick={() => setSellFeeOverride(null)}
-                      className="text-xs font-semibold text-blue-400 hover:underline cursor-pointer"
+                      className="text-xs leading-5 font-semibold text-blue-400 hover:underline cursor-pointer whitespace-nowrap"
                     >
                       Reset to Default
                     </button>
@@ -703,7 +723,7 @@ export default function App() {
                   }`}
                 />
                 <div
-                  className={`text-xs min-h-[18px] ${
+                  className={`text-xs leading-[18px] min-h-[18px] truncate ${
                     sellFeeOverride !== null ? 'text-amber-400' : 'text-slate-500'
                   }`}
                 >
@@ -714,8 +734,10 @@ export default function App() {
               </div>
 
               {/* Transfer Route Readout */}
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] font-semibold text-slate-400">Transfer Route</span>
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-h-[20px]">
+                  <span className="text-[13px] leading-5 font-semibold text-slate-400">Transfer Route</span>
+                </div>
                 <div className="h-11 px-3.5 bg-[#0d1526] border border-slate-400/15 rounded-lg flex items-center gap-2 text-sm font-medium overflow-hidden whitespace-nowrap">
                   <span className="text-slate-100">
                     {buyExchange} → {sellExchange}
@@ -727,7 +749,7 @@ export default function App() {
                     {isSameExchange ? 'Internal / Same Exchange (0 Fee)' : 'Cross-Exchange Withdrawal'}
                   </span>
                 </div>
-                <div className="text-xs text-slate-500 min-h-[18px]">
+                <div className="text-xs leading-[18px] min-h-[18px] text-slate-500 truncate">
                   {isSameExchange
                     ? 'No on-chain withdrawal required between identical venues'
                     : 'Withdrawal fee deducted from effective units received'}
@@ -737,29 +759,31 @@ export default function App() {
 
             {/* Selling Amount Breakdown */}
             <div className="pt-4 border-t border-slate-400/15">
-              <h3 className="text-[13px] font-bold text-slate-400 mb-3">Selling Amount Breakdown</h3>
-              <dl className="flex flex-col gap-2 text-sm">
+              <h3 className="text-[13px] leading-[1.4] font-bold text-slate-400 mb-3">
+                Selling Amount Breakdown
+              </h3>
+              <dl className="flex flex-col gap-2 text-sm leading-[1.4]">
                 <div className="flex items-center justify-between gap-4 py-1">
                   <dt className="text-slate-400">Net Units Sold</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-100">
+                  <dd className="font-mono tabular-nums font-semibold text-slate-100 whitespace-nowrap">
                     {format4(metrics.effectiveUnitsSold)} {currency}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-1">
                   <dt className="text-slate-400">Gross Selling Value</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-100">
+                  <dd className="font-mono tabular-nums font-semibold text-slate-100 whitespace-nowrap">
                     {format4(metrics.grossSellingValue)} {currency}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-1">
                   <dt className="text-slate-400">Selling Fee ({currency})</dt>
-                  <dd className="font-mono tabular-nums font-semibold text-slate-100">
+                  <dd className="font-mono tabular-nums font-semibold text-slate-100 whitespace-nowrap">
                     {format4(metrics.sellFeeCurrency)} {currency}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 pt-2.5 mt-1 border-t border-dashed border-slate-400/25">
                   <dt className="text-slate-100 font-semibold">Net Selling Amount</dt>
-                  <dd className="font-mono tabular-nums font-bold text-slate-100">
+                  <dd className="font-mono tabular-nums font-bold text-slate-100 whitespace-nowrap">
                     {format4(metrics.netSellingAmount)} {currency}
                   </dd>
                 </div>

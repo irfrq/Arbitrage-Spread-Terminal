@@ -227,42 +227,47 @@ $bootstrapJson = json_encode(
                             <div class="field-hint" id="buy-fee-hint">Auto schedule: <?= number_format((float) $initialBuyFee, 2) ?>%</div>
                         </div>
 
-                        <div class="field-group">
-                            <label for="withdrawal-network" class="field-label">Withdrawal Network</label>
-                            <select id="withdrawal-network" name="withdrawal_network" class="field-select">
-                                <?php foreach ($withdrawalNetworks as $net): ?>
-                                    <option
-                                        value="<?= htmlspecialchars($net['id'], ENT_QUOTES, 'UTF-8') ?>"
-                                        <?= $net['id'] === $initialWithdrawalNetwork ? ' selected' : '' ?>
-                                    >
-                                        <?= htmlspecialchars($net['label'], ENT_QUOTES, 'UTF-8') ?> (<?= number_format((float) $net['fee'], 2) ?> <?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?>)
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
+                        <div class="dual-field-row">
+                            <div class="field-group">
+                                <div class="label-row">
+                                    <label for="withdrawal-network" class="field-label">Withdrawal Network</label>
+                                </div>
+                                <select id="withdrawal-network" name="withdrawal_network" class="field-select">
+                                    <?php foreach ($withdrawalNetworks as $net): ?>
+                                        <option
+                                            value="<?= htmlspecialchars($net['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                            <?= $net['id'] === $initialWithdrawalNetwork ? ' selected' : '' ?>
+                                        >
+                                            <?= htmlspecialchars($net['label'], ENT_QUOTES, 'UTF-8') ?> (<?= number_format((float) $net['fee'], 2) ?> <?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <div class="field-hint">Chain for cross-exchange leg</div>
+                            </div>
 
-                        <div class="field-group">
-                            <div class="label-row">
-                                <label for="withdrawal-fee" class="field-label">
-                                    Withdrawal Fee (<span class="unit-label"><?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?></span>)
-                                </label>
-                                <button type="button" id="reset-withdrawal-fee" class="reset-inline-btn hidden">Reset to Default</button>
+                            <div class="field-group">
+                                <div class="label-row">
+                                    <label for="withdrawal-fee" class="field-label">
+                                        Withdrawal Fee (<span class="unit-label"><?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?></span>)
+                                    </label>
+                                    <button type="button" id="reset-withdrawal-fee" class="reset-inline-btn hidden">Reset to Default</button>
+                                </div>
+                                <div class="stepper-control">
+                                    <button type="button" class="stepper-btn" data-target="withdrawal-fee" data-delta="-1" aria-label="Decrease Withdrawal Fee by 0.0001" title="-0.0001">−</button>
+                                    <input
+                                        type="number"
+                                        id="withdrawal-fee"
+                                        name="withdrawal_fee"
+                                        class="field-input mono stepper-input"
+                                        value="<?= number_format((float) $initialWithdrawalFee, 4, '.', '') ?>"
+                                        min="0"
+                                        step="0.0001"
+                                        inputmode="decimal"
+                                    >
+                                    <button type="button" class="stepper-btn" data-target="withdrawal-fee" data-delta="1" aria-label="Increase Withdrawal Fee by 0.0001" title="+0.0001">+</button>
+                                </div>
+                                <div class="field-hint" id="withdrawal-fee-hint">Network: <?= htmlspecialchars($initialWithdrawalNetwork, ENT_QUOTES, 'UTF-8') ?> (<?= number_format((float) $initialWithdrawalFee, 4) ?> <?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?>)</div>
                             </div>
-                            <div class="stepper-control">
-                                <button type="button" class="stepper-btn" data-target="withdrawal-fee" data-delta="-1" aria-label="Decrease Withdrawal Fee by 0.0001" title="-0.0001">−</button>
-                                <input
-                                    type="number"
-                                    id="withdrawal-fee"
-                                    name="withdrawal_fee"
-                                    class="field-input mono stepper-input"
-                                    value="<?= number_format((float) $initialWithdrawalFee, 4, '.', '') ?>"
-                                    min="0"
-                                    step="0.0001"
-                                    inputmode="decimal"
-                                >
-                                <button type="button" class="stepper-btn" data-target="withdrawal-fee" data-delta="1" aria-label="Increase Withdrawal Fee by 0.0001" title="+0.0001">+</button>
-                            </div>
-                            <div class="field-hint" id="withdrawal-fee-hint">Network: <?= htmlspecialchars($initialWithdrawalNetwork, ENT_QUOTES, 'UTF-8') ?> (<?= number_format((float) $initialWithdrawalFee, 4) ?> <?= htmlspecialchars($initialCurrency, ENT_QUOTES, 'UTF-8') ?>)</div>
                         </div>
                     </div>
 
@@ -437,4 +442,3 @@ $bootstrapJson = json_encode(
     <script src="assets/js/calculator.js" defer></script>
 </body>
 </html>
-```
